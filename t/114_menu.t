@@ -12,6 +12,8 @@ use Chandra::App;
 use Chandra::Menu;
 
 my $mac = $^O eq 'darwin';
+# the modifier the page edits text with here, and the one it does not
+my ($mod, $other_mod) = $mac ? qw(meta ctrl) : qw(ctrl meta);
 
 sub warnings_of(&) {
     my ($code) = @_;
@@ -414,7 +416,8 @@ sub roles { [ map { $_->{separator} ? '-' : $_->{role} // $_->{label} } @{ $_[0]
         { label => 'My select', role => 'selectall', accel => 'ctrl+a', handler => sub {} },
         { label => 'Plus', accel => 'ctrl+plus' },
         { label => 'Other', accel => 'ctrl+k' },
-        { label => 'Copy it', accel => 'ctrl+c' },
+        { label => 'Copy it', accel => "$mod+c" },
+        { label => 'Not the copy key', accel => "$other_mod+c" },
     ] } ];
     my $app = Bare::App->new(_shortcut => Stub::Shortcut->new('ctrl+s' => {}, 'ctrl+a' => {}, 'ctrl++' => {}));
     my $w = warnings_of { Chandra::Menu::_xs_test_check($app, $items) };
@@ -423,7 +426,10 @@ sub roles { [ map { $_->{separator} ? '-' : $_->{role} // $_->{label} } @{ $_[0]
     like($shortcut[0], qr/^Chandra::Menu: the accelerator ctrl\+s is a Chandra::Shortcut too: the menu takes the key first, so the shortcut does not run \(item "Save"\)/, 'a custom item');
     like($shortcut[1], qr/\(item "My select"\)/, 'an editing role with a handler of its own (it takes the key)');
     like($shortcut[2], qr/accelerator ctrl\+plus .*\(item "Plus"\)/, 'the + key, however it is written');
-    is(scalar(grep { /takes the key from the page/ } @$w), 1, 'and the key taken from the page');
+    my @taken = grep { /takes the key from the page/ } @$w;
+    is(scalar @taken, 1, 'and one key is taken from the page') or diag(join '', @$w);
+    like($taken[0] // '', qr/^Chandra::Menu: the accelerator \Q$mod\E\+c takes the key from the page, where it edits text \(item "Copy it"\)/,
+         'the platform\'s copy key, not the same letter under the other modifier');
 
     $w = warnings_of { Chandra::Menu::_xs_test_check(Bare::App->new(_shortcut => bless({}, 'Stub::Shortcut')), $items) };
     is(scalar(grep { /Chandra::Shortcut too/ } @$w), 0, 'a Chandra::Shortcut without bindings clashes with nothing');

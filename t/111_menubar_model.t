@@ -12,6 +12,8 @@ use Chandra;
 
 my $mac = $^O eq 'darwin';
 my $mod = $mac ? 'meta' : 'ctrl';
+# with shift, in the canonical order: ctrl, shift, alt, meta
+my $mod_shift = $mac ? 'shift+meta' : 'ctrl+shift';
 
 sub warnings_of(&) {
     my ($code) = @_;
@@ -176,7 +178,7 @@ my %edit = map { $_ => 1 } qw(undo redo cut copy paste delete selectall);
     my @want = (
         qr/^Chandra: the accelerator $mod\+c takes the key from the page, where it edits text \(item "Copy Link"\)/,
         qr/^Chandra: the accelerator $mod\+v takes the key from the page, where it edits text \(item "My Paste"\)/,
-        qr/^Chandra: the accelerator $mod\+shift\+z takes the key from the page/,
+        qr/^Chandra: the accelerator \Q$mod_shift\E\+z takes the key from the page, where it edits text \(item "My Redo"\)/,
         qr/\(item "Select"\)/,
         qr/\(item "Undo mine"\)/,
         qr/\(item "Cut mine"\)/,
